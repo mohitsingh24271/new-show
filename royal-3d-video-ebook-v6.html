@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Premium 3D Video E-Book - Error 153 Fixed</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: radial-gradient(circle at 50% 35%, #1e293b 0%, #090d16 70%, #030508 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #f8fafc;
+            padding: 16px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            width: 600px;
+            height: 360px;
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.14) 0%, transparent 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Local File Warning Banner (Only shows if opened via file:///) */
+        .local-protocol-banner {
+            display: none;
+            width: 100%;
+            max-width: 960px;
+            background: rgba(234, 179, 8, 0.16);
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            color: #fef08a;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+            z-index: 10;
+            text-align: center;
+        }
+
+        .top-bar {
+            width: 100%;
+            max-width: 980px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            z-index: 10;
+            gap: 10px;
+        }
+
+        .brand-title h1 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            background: linear-gradient(90deg, #fde68a, #f59e0b, #d97706);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pill-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #cbd5e1;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pill-btn:hover {
+            background: rgba(245, 158, 11, 0.16);
+            border-color: rgba(245, 158, 11, 0.45);
+            color: #fbbf24;
+        }
+
+        .pill-btn.active-audio {
+            background: rgba(245, 158, 11, 0.2);
+            border-color: #f59e0b;
+            color: #fde047;
+        }
+
+        /* =========================================================
+           TRUE 3D PERSPECTIVE & PAGE FLIP STAGE
+           ========================================================= */
+        .book-scene {
+            width: 100%;
+            max-width: 960px;
+            height: 550px;
+            perspective: 2200px;
+            -webkit-perspective: 2200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 5;
+        }
+
+        .book {
+            width: 50%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            transition: transform 0.75s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .book.open {
+            transform: translateX(50%);
+        }
+
+        .paper {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            transform-origin: left center;
+            -webkit-transform-origin: left center;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            transition: transform 0.95s cubic-bezier(0.645, 0.045, 0.355, 1), box-shadow 0.95s ease;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+            border-radius: 0 16px 16px 0;
+        }
+
+        .paper.flipped {
+            transform: rotateY(-180deg);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        }
+
+        .front, .back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            padding: 26px 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border: 1px solid #d6d3d1;
+        }
+
+        .front {
+            transform: rotateY(0deg);
+            border-radius: 0 16px 16px 0;
+            background: linear-gradient(to right,
+                #cbd5e1 0%,
+                #e2e8f0 2%,
+                #faf8f5 8%,
+                #fffefb 96%,
+                #e7e5e4 100%
+            );
+            box-shadow: inset 12px 0 24px rgba(0, 0, 0, 0.08);
+        }
+
+        .back {
+            transform: rotateY(180deg);
+            border-radius: 16px 0 0 16px;
+            background: linear-gradient(to left,
+                #cbd5e1 0%,
+                #e2e8f0 2%,
+                #faf8f5 8%,
+                #fffefb 96%,
+                #e7e5e4 100%
+            );
+            box-shadow: inset -12px 0 24px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Luxury Royal Leather & Gold Foil Cover Design */
+        .cover-front, .cover-back {
+            background: radial-gradient(circle at 30% 25%, #1e293b 0%, #0f172a 65%, #020617 100%);
+            color: #ffffff;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border: 2px solid #d97706;
+            box-shadow:
+                inset 0 0 0 10px #0f172a,
+                inset 0 0 0 12px rgba(251, 191, 36, 0.65),
+                inset 18px 0 30px rgba(0, 0, 0, 0.7);
+            padding: 36px;
+        }
+
+        .cover-emblem {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            border: 2px solid #fbbf24;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            color: #fbbf24;
+            margin-bottom: 18px;
+            background: rgba(251, 191, 36, 0.08);
+            box-shadow: 0 0 25px rgba(251, 191, 36, 0.25);
+            overflow: hidden;
+        }
+
+        .cover-emblem img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .cover-front h2, .cover-back h2 {
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        .cover-divider {
+            width: 90px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #fbbf24, transparent);
+            margin: 8px auto 16px auto;
+        }
+
+        .cover-front p, .cover-back p {
+            font-size: 14px;
+            color: #cbd5e1;
+            line-height: 1.6;
+            max-width: 85%;
+        }
+
+        .cover-cta {
+            margin-top: 26px;
+            padding: 9px 20px;
+            border: 1px solid rgba(251, 191, 36, 0.5);
+            border-radius: 25px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            color: #fde68a;
+            background: rgba(251, 191, 36, 0.08);
+        }
+
+        /* Clean Reader Page Design */
+        .page-header-wrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+
+        .chapter-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #b45309;
+        }
+
+        .page-title {
+            font-size: 19px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-top: 2px;
+        }
+
+        /* Cinema Frame Video Showcase */
+        .cinema-frame {
+            position: relative;
+            width: 100%;
+            height: 265px;
+            background: #020617;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.25);
+            border: 1px solid #cbd5e1;
+        }
+
+        .cinema-frame iframe, .cinema-frame video {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* Transparent Shields to Block External YouTube Logo / Title Redirects */
+        .yt-top-shield {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 55px;
+            z-index: 20;
+            background: transparent;
+        }
+
+        .yt-bottom-right-shield {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 115px;
+            height: 42px;
+            z-index: 20;
+            background: transparent;
+        }
+
+        /* Elegant Poster Overlay with ONLY Play Button */
+        .video-poster {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .video-poster.has-thumb::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.58);
+            z-index: 1;
+        }
+
+        .video-poster > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .play-only-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 28px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #0f172a;
+            background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.45);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .play-only-btn:hover {
+            transform: scale(1.06);
+            box-shadow: 0 12px 30px rgba(245, 158, 11, 0.65);
+        }
+
+        .play-only-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: #0f172a;
+        }
+
+        .poster-caption {
+            font-size: 12px;
+            color: #e2e8f0;
+            letter-spacing: 0.5px;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+        }
+
+        .page-story {
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: #475569;
+            margin-top: 14px;
+        }
+
+        .page-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 600;
+            color: #94a3b8;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 8px;
+        }
+
+        /* Bottom 3D Navigation Controls */
+        .controls {
+            margin-top: 22px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            z-index: 10;
+        }
+
+        .nav-btn {
+            padding: 12px 28px;
+            font-size: 14px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+            color: #0f172a;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(217, 119, 6, 0.35);
+            transition: all 0.25s ease;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(245, 158, 11, 0.5);
+        }
+
+        .nav-btn:disabled {
+            background: #1e293b;
+            color: #475569;
+            border: 1px solid #334155;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        #page-status {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            min-width: 140px;
+            text-align: center;
+            color: #e2e8f0;
+        }
+
+        /* Owner Password & Dashboard Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.86);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            padding: 20px;
+        }
+
+        .modal-backdrop.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 720px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 18px 24px;
+            background: #1e293b;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 17px;
+            color: #fbbf24;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .close-modal:hover {
+            color: #ffffff;
+        }
+
+        .modal-body {
+            padding: 22px 24px;
+            overflow-y: auto;
+        }
+
+        .pin-box {
+            text-align: center;
+            padding: 15px 0;
+        }
+
+        .pin-box p {
+            font-size: 14px;
+            color: #cbd5e1;
+            margin-bottom: 14px;
+        }
+
+        .pin-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .pin-row input {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: #ffffff;
+            font-size: 16px;
+            width: 180px;
+            text-align: center;
+            outline: none;
+        }
+
+        .pin-row button {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            background: #f59e0b;
+            color: #0f172a;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .settings-group {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+
+        .settings-group h4 {
+            font-size: 14px;
+            color: #fbbf24;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .cover-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .cover-grid input, .editor-grid input {
+            padding: 9px 11px;
+            border-radius: 7px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 12.5px;
+            outline: none;
+            width: 100%;
+        }
+
+        .cover-grid input:focus, .editor-grid input:focus {
+            border-color: #fbbf24;
+        }
+
+        .editor-row {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+
+        .editor-row-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .editor-row-top strong {
+            color: #fbbf24;
+            font-size: 13.5px;
+        }
+
+        .editor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.6fr;
+            gap: 8px;
+        }
+
+        .modal-footer {
+            padding: 14px 24px;
+            background: #1e293b;
+            border-top: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary-save {
+            padding: 10px 22px;
+            background: #16a34a;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .btn-primary-save:hover {
+            background: #15803d;
+        }
+
+        .btn-pin-change {
+            padding: 9px 14px;
+            background: #334155;
+            color: #e2e8f0;
+            border: none;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .book-scene {
+                height: 500px;
+            }
+            .book {
+                width: 92%;
+            }
+            .book.open {
+                transform: translateX(0);
+            }
+            .cinema-frame {
+                height: 210px;
+            }
+            .editor-grid, .cover-grid {
+                grid-template-columns: 1fr;
+            }
+            .brand-title h1 {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="local-protocol-banner" id="local-warning">
+        &#9888;&#65039; <b>Important:</b> Aap is file ko direct phone/computer folder (<code>file:///</code>) se open kar rahe hain. YouTube ki new security policy ki wajah se <code>file:///</code> par YouTube videos <b>Error 153</b> dikhate hain. Is file ko <b>VS Code Live Server</b>, <b>Netlify Drop</b>, ya <b>GitHub Pages</b> par open karein toh YouTube videos 100% chalenge (ya abhi test karne ke liye <b>Vimeo / MP4</b> link use karein).
+    </div>
+
+    <div class="top-bar">
+        <div class="brand-title">
+            <h1 id="top-brand-title">Royal 3D Video Edition</h1>
+        </div>
+        <div class="top-actions">
+            <button class="pill-btn" id="bgm-toggle-btn" onclick="toggleBackgroundMusic()">
+                <span id="bgm-icon">&#128263;</span> <span id="bgm-label">Music: Off</span>
+            </button>
+            <button class="pill-btn" onclick="openOwnerModal()">
+                <span>&#128274;</span> Owner Panel
+            </button>
+        </div>
+    </div>
+
+    <div class="book-scene">
+        <div class="book" id="book"></div>
+    </div>
+
+    <div class="controls">
+        <button class="nav-btn" id="prev-btn" onclick="goPrevPage()" disabled>&larr; Prev Page</button>
+        <div id="page-status">Front Cover</div>
+        <button class="nav-btn" id="next-btn" onclick="goNextPage()">Next Page &rarr;</button>
+    </div>
+
+    <!-- Owner Login & Management Modal -->
+    <div class="modal-backdrop" id="owner-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>&#128274; Owner Control Panel</h3>
+                <button class="close-modal" onclick="closeOwnerModal()">&times;</button>
+            </div>
+
+            <!-- Step 1: PIN Verification -->
+            <div class="modal-body" id="pin-section">
+                <div class="pin-box">
+                    <p>E-Book settings, Cover design aur Video links badalne ke liye Owner PIN daalein.<br><small style="color:#94a3b8;">(Default PIN: <b>1234</b>)</small></p>
+                    <div class="pin-row">
+                        <input type="password" id="owner-pin-input" placeholder="Enter PIN" onkeyup="if(event.key==='Enter') verifyPin()">
+                        <button onclick="verifyPin()">Unlock</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Cover & 10-Page Video Manager -->
+            <div class="modal-body" id="editor-section" style="display: none;">
+                
+                <div class="settings-group">
+                    <h4>&#128214; Custom Cover Title, Subtitle &amp; Logo</h4>
+                    <div class="cover-grid">
+                        <input type="text" id="edit-cover-title" placeholder="Main Cover Title (e.g. MY 3D VIDEO BOOK)">
+                        <input type="text" id="edit-cover-logo" placeholder="Logo Image URL (khali chhodne par Gold Star dikhega)">
+                        <input type="text" id="edit-cover-subtitle" placeholder="Cover Description / Subtitle" style="grid-column: 1 / -1;">
+                    </div>
+                </div>
+
+                <h4 style="font-size: 13px; color: #fbbf24; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.8px;">&#127909; 10 Pages Video Manager (YouTube, Vimeo, Google Drive, ya MP4 Link)</h4>
+                <div id="editor-rows-container"></div>
+            </div>
+
+            <div class="modal-footer" id="editor-footer" style="display: none;">
+                <button class="btn-pin-change" onclick="changeOwnerPin()">Change PIN</button>
+                <button class="btn-primary-save" onclick="saveOwnerChanges()">Save All Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const TOTAL_PAGES = 10;
+        const DATA_KEY = "royal_3d_ebook_data_v6";
+        const COVER_KEY = "royal_3d_ebook_cover_v6";
+        const PIN_KEY = "royal_3d_ebook_owner_pin";
+
+        const book = document.getElementById("book");
+        const prevBtn = document.getElementById("prev-btn");
+        const nextBtn = document.getElementById("next-btn");
+        const pageStatus = document.getElementById("page-status");
+
+        const numOfPapers = (TOTAL_PAGES / 2) + 1;
+        const maxLocation = numOfPapers + 1;
+        let currentLocation = 1;
+        const papers = [];
+
+        /* Show helpful warning if opened directly via file:/// */
+        if (window.location.protocol === "file:") {
+            document.getElementById("local-warning").style.display = "block";
+        }
+
+        /* =========================================================
+           BUILT-IN WEB AUDIO API: REALISTIC PAGE FLIP + AMBIENT BGM
+           ========================================================= */
+        let audioCtx = null;
+        let isBgmPlaying = false;
+        let bgmInterval = null;
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === "suspended") {
+                audioCtx.resume();
+            }
+        }
+
+        function playPageFlipSound() {
+            try {
+                initAudioContext();
+                const duration = 0.28;
+                const bufferSize = audioCtx.sampleRate * duration;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+
+                for (let i = 0; i < bufferSize; i++) {
+                    const env = Math.sin((i / bufferSize) * Math.PI);
+                    data[i] = (Math.random() * 2 - 1) * env;
+                }
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = "bandpass";
+                filter.frequency.setValueAtTime(900, audioCtx.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(2400, audioCtx.currentTime + duration);
+                filter.Q.value = 1.4;
+
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.01, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.32, audioCtx.currentTime + 0.06);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+                noise.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                noise.start();
+            } catch (e) {}
+        }
+
+        const ambientNotes = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 349.23, 440.00, 523.25];
+        let noteIndex = 0;
+
+        function playAmbientNote() {
+            if (!isBgmPlaying) return;
+            try {
+                initAudioContext();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(ambientNotes[noteIndex % ambientNotes.length], now);
+                noteIndex++;
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(0.045, now + 0.4);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + 2.5);
+            } catch (e) {}
+        }
+
+        function startBackgroundMusic() {
+            if (isBgmPlaying) return;
+            isBgmPlaying = true;
+            updateBgmButtonUI();
+            playAmbientNote();
+            bgmInterval = setInterval(playAmbientNote, 1800);
+        }
+
+        function stopBackgroundMusic() {
+            isBgmPlaying = false;
+            updateBgmButtonUI();
+            if (bgmInterval) {
+                clearInterval(bgmInterval);
+                bgmInterval = null;
+            }
+        }
+
+        function toggleBackgroundMusic() {
+            if (isBgmPlaying) {
+                stopBackgroundMusic();
+            } else {
+                startBackgroundMusic();
+            }
+        }
+
+        function updateBgmButtonUI() {
+            const btn = document.getElementById("bgm-toggle-btn");
+            const icon = document.getElementById("bgm-icon");
+            const label = document.getElementById("bgm-label");
+            if (isBgmPlaying) {
+                btn.classList.add("active-audio");
+                icon.innerHTML = "&#128266;";
+                label.innerText = "Music: On";
+            } else {
+                btn.classList.remove("active-audio");
+                icon.innerHTML = "&#128263;";
+                label.innerText = "Music: Off";
+            }
+        }
+
+        /* =========================================================
+           STORAGE & SMART VIDEO URL PARSER
+           ========================================================= */
+        function getOwnerPin() {
+            return localStorage.getItem(PIN_KEY) || "1234";
+        }
+
+        function getCoverData() {
+            const raw = localStorage.getItem(COVER_KEY);
+            if (raw) {
+                try {
+                    return JSON.parse(raw);
+                } catch (e) {}
+            }
+            return {
+                title: "3D Video Book",
+                subtitle: "A curated 10-page interactive 3D visual experience crafted for seamless video storytelling.",
+                logo: ""
+            };
+        }
+
+        function getBookData() {
+            const raw = localStorage.getItem(DATA_KEY);
+            if (raw) {
+                try {
+                    return JSON.parse(raw);
+                } catch (e) {}
+            }
+            const defaultData = {};
+            for (let i = 1; i <= TOTAL_PAGES; i++) {
+                defaultData[i] = {
+                    title: "Chapter " + i + ": Exclusive Episode",
+                    url: ""
+                };
+            }
+            return defaultData;
+        }
+
+        function extractYouTubeId(url) {
+            url = (url || "").trim();
+            if (!url) return null;
+
+            if (url.indexOf("<iframe") !== -1) {
+                const match = url.match(/src=["']([^"']+)["']/);
+                if (match && match[1]) url = match[1];
+            }
+
+            const regExp = /(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+            const match = url.match(regExp);
+            return (match && match[1]) ? match[1] : null;
+        }
+
+        function convertToEmbed(url) {
+            url = (url || "").trim();
+            if (!url) return "";
+
+            if (url.indexOf("<iframe") !== -1) {
+                const match = url.match(/src=["']([^"']+)["']/);
+                if (match && match[1]) url = match[1];
+            }
+
+            const ytId = extractYouTubeId(url);
+            if (ytId) {
+                return "https://www.youtube.com/embed/" + ytId;
+            }
+
+            if (url.indexOf("vimeo.com/") !== -1 && url.indexOf("player.vimeo.com") === -1) {
+                let videoId = url.split("vimeo.com/")[1];
+                if (videoId) {
+                    const q = videoId.indexOf("?");
+                    if (q !== -1) videoId = videoId.substring(0, q);
+                    return "https://player.vimeo.com/video/" + videoId;
+                }
+            }
+
+            if (url.indexOf("drive.google.com/file/d/") !== -1) {
+                let fileId = url.split("/file/d/")[1].split("/")[0];
+                return "https://drive.google.com/file/d/" + fileId + "/preview";
+            }
+
+            return url;
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        /* =========================================================
+           3D BOOK RENDERING
+           ========================================================= */
+        function createReaderPageHTML(pageNum) {
+            const data = getBookData()[pageNum] || { title: "Chapter " + pageNum, url: "" };
+            const cover = getCoverData();
+            const hasVideo = Boolean(data.url && data.url.trim() !== "");
+            const ytId = extractYouTubeId(data.url);
+
+            const thumbStyle = ytId
+                ? `style="background-image: url('https://img.youtube.com/vi/${ytId}/hqdefault.jpg');"`
+                : "";
+            const thumbClass = ytId ? "video-poster has-thumb" : "video-poster";
+
+            const posterContent = hasVideo
+                ? `
+                    <button type="button" class="play-only-btn" onclick="playPageVideo(event, ${pageNum})">
+                        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        Play Video
+                    </button>
+                    <div class="poster-caption">Click to watch Page ${pageNum} presentation</div>
+                  `
+                : `
+                    <div class="poster-caption" style="color:#64748b;">No video published on this page yet</div>
+                  `;
+
+            return `
+                <div>
+                    <div class="page-header-wrap">
+                        <div>
+                            <div class="chapter-label">Page ${pageNum < 10 ? "0" + pageNum : pageNum}</div>
+                            <div class="page-title">${escapeHtml(data.title)}</div>
+                        </div>
+                    </div>
+                    <div class="cinema-frame" id="frame-${pageNum}">
+                        <div class="${thumbClass}" id="poster-${pageNum}" ${thumbStyle}>
+                            ${posterContent}
+                        </div>
+                    </div>
+                    <p class="page-story">
+                        Is interactive 3D digital edition ke page ${pageNum} par upar diye gaye <b>Play Video</b> button ko dabakar video dekhein. Agla panna palatne par video apne aap ruk jayega.
+                    </p>
+                </div>
+                <div class="page-footer">
+                    <span>${escapeHtml(cover.title).toUpperCase()}</span>
+                    <span>PAGE ${pageNum} / ${TOTAL_PAGES}</span>
+                </div>
+            `;
+        }
+
+        function buildBook() {
+            const cover = getCoverData();
+            document.getElementById("top-brand-title").innerText = cover.title;
+
+            const emblemHTML = cover.logo
+                ? `<img src="${escapeHtml(cover.logo)}" alt="Logo" onerror="this.parentElement.innerHTML='&#9733;'">`
+                : `&#9733;`;
+
+            book.innerHTML = "";
+            papers.length = 0;
+
+            for (let i = 1; i <= numOfPapers; i++) {
+                const paper = document.createElement("div");
+                paper.className = "paper";
+                paper.id = "p" + i;
+
+                if (i < currentLocation) {
+                    paper.classList.add("flipped");
+                    paper.style.zIndex = i;
+                } else {
+                    paper.style.zIndex = (numOfPapers - i + 1);
+                }
+
+                const front = document.createElement("div");
+                const back = document.createElement("div");
+
+                if (i === 1) {
+                    front.className = "front cover-front";
+                    front.innerHTML = `
+                        <div class="cover-emblem">${emblemHTML}</div>
+                        <h2>${escapeHtml(cover.title)}</h2>
+                        <div class="cover-divider"></div>
+                        <p>${escapeHtml(cover.subtitle)}</p>
+                        <div class="cover-cta">CLICK NEXT PAGE TO OPEN &rarr;</div>
+                    `;
+
+                    back.className = "back";
+                    back.innerHTML = createReaderPageHTML(1);
+                } else if (i === numOfPapers) {
+                    front.className = "front";
+                    front.innerHTML = createReaderPageHTML(TOTAL_PAGES);
+
+                    back.className = "back cover-back";
+                    back.innerHTML = `
+                        <div class="cover-emblem">&#10003;</div>
+                        <h2>The End</h2>
+                        <div class="cover-divider"></div>
+                        <p>Thank you for exploring all ${TOTAL_PAGES} interactive pages of ${escapeHtml(cover.title)}.</p>
+                        <div class="cover-cta">&larr; CLICK PREV PAGE TO RETURN</div>
+                    `;
+                } else {
+                    const frontPageNum = (i - 1) * 2;
+                    const backPageNum = frontPageNum + 1;
+
+                    front.className = "front";
+                    front.innerHTML = createReaderPageHTML(frontPageNum);
+
+                    back.className = "back";
+                    back.innerHTML = createReaderPageHTML(backPageNum);
+                }
+
+                paper.appendChild(front);
+                paper.appendChild(back);
+                book.appendChild(paper);
+                papers.push(paper);
+            }
+        }
+
+        function playPageVideo(event, pageNum) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+
+            const data = getBookData()[pageNum];
+            if (!data || !data.url) return;
+
+            if (isBgmPlaying) {
+                stopBackgroundMusic();
+            }
+
+            const embedUrl = convertToEmbed(data.url);
+            const frame = document.getElementById("frame-" + pageNum);
+            if (!frame || !embedUrl) return;
+
+            if (embedUrl.match(/\.(mp4|webm|ogg)(\?.*)?$/i)) {
+                frame.innerHTML = `<video controls autoplay playsinline src="${embedUrl}"></video>`;
+            } else if (embedUrl.includes("youtube.com/embed/")) {
+                const separator = embedUrl.includes("?") ? "&" : "?";
+                const originParam = (window.location.origin && window.location.origin !== "null" && window.location.protocol.startsWith("http"))
+                    ? "&origin=" + encodeURIComponent(window.location.origin)
+                    : "";
+                const finalUrl = embedUrl + separator + "autoplay=1&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1" + originParam;
+
+                frame.innerHTML = `
+                    <div class="yt-top-shield" title="Playing inside E-Book"></div>
+                    <div class="yt-bottom-right-shield" title="Playing inside E-Book"></div>
+                    <iframe
+                        src="${finalUrl}"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen>
+                    </iframe>
+                `;
+            } else {
+                let finalUrl = embedUrl;
+                if (finalUrl.includes("player.vimeo.com")) {
+                    finalUrl += (finalUrl.includes("?") ? "&" : "?") + "autoplay=1";
+                }
+                frame.innerHTML = `
+                    <iframe
+                        src="${finalUrl}"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen>
+                    </iframe>
+                `;
+            }
+        }
+
+        function resetActiveVideosToPlayButton() {
+            const data = getBookData();
+            for (let i = 1; i <= TOTAL_PAGES; i++) {
+                const frame = document.getElementById("frame-" + i);
+                if (frame && (frame.querySelector("iframe") || frame.querySelector("video"))) {
+                    const rawUrl = data[i] ? data[i].url : "";
+                    const hasVideo = Boolean(rawUrl);
+                    const ytId = extractYouTubeId(rawUrl);
+                    const thumbStyle = ytId
+                        ? `style="background-image: url('https://img.youtube.com/vi/${ytId}/hqdefault.jpg');"`
+                        : "";
+                    const thumbClass = ytId ? "video-poster has-thumb" : "video-poster";
+
+                    frame.innerHTML = `
+                        <div class="${thumbClass}" id="poster-${i}" ${thumbStyle}>
+                            ${hasVideo ? `
+                                <button type="button" class="play-only-btn" onclick="playPageVideo(event, ${i})">
+                                    <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                    Play Video
+                                </button>
+                                <div class="poster-caption">Click to watch Page ${i} presentation</div>
+                            ` : `<div class="poster-caption" style="color:#64748b;">No video published on this page yet</div>`}
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        function openBook() {
+            if (window.innerWidth > 768) {
+                book.classList.add("open");
+            }
+        }
+
+        function closeBook(isAtBeginning) {
+            if (isAtBeginning) {
+                book.classList.remove("open");
+            } else {
+                if (window.innerWidth > 768) {
+                    book.style.transform = "translateX(100%)";
+                }
+            }
+        }
+
+        function updateControls() {
+            prevBtn.disabled = (currentLocation === 1);
+            nextBtn.disabled = (currentLocation === maxLocation);
+
+            if (currentLocation === 1) {
+                pageStatus.innerText = "Front Cover";
+            } else if (currentLocation === maxLocation) {
+                pageStatus.innerText = "Back Cover";
+            } else {
+                const leftPage = (currentLocation - 1) * 2 - 1;
+                const rightPage = (currentLocation - 1) * 2;
+                pageStatus.innerText = "Pages " + leftPage + " - " + rightPage;
+            }
+        }
+
+        function goNextPage() {
+            if (currentLocation < maxLocation) {
+                playPageFlipSound();
+                resetActiveVideosToPlayButton();
+
+                if (currentLocation === 1) {
+                    openBook();
+                }
+
+                const currentPaper = papers[currentLocation - 1];
+                currentPaper.classList.add("flipped");
+                currentPaper.style.zIndex = currentLocation;
+
+                if (currentLocation === numOfPapers) {
+                    closeBook(false);
+                }
+
+                currentLocation++;
+                updateControls();
+            }
+        }
+
+        function goPrevPage() {
+            if (currentLocation > 1) {
+                playPageFlipSound();
+                resetActiveVideosToPlayButton();
+
+                if (currentLocation === maxLocation) {
+                    book.style.transform = "";
+                    openBook();
+                }
+
+                const prevPaper = papers[currentLocation - 2];
+                prevPaper.classList.remove("flipped");
+                prevPaper.style.zIndex = (numOfPapers - (currentLocation - 2));
+
+                if (currentLocation === 2) {
+                    closeBook(true);
+                }
+
+                currentLocation--;
+                updateControls();
+            }
+        }
+
+        /* =========================================================
+           OWNER PANEL LOGIC
+           ========================================================= */
+        function openOwnerModal() {
+            document.getElementById("owner-modal").classList.add("active");
+            document.getElementById("pin-section").style.display = "block";
+            document.getElementById("editor-section").style.display = "none";
+            document.getElementById("editor-footer").style.display = "none";
+            const pinInput = document.getElementById("owner-pin-input");
+            pinInput.value = "";
+            setTimeout(() => pinInput.focus(), 100);
+        }
+
+        function closeOwnerModal() {
+            document.getElementById("owner-modal").classList.remove("active");
+        }
+
+        function verifyPin() {
+            const entered = document.getElementById("owner-pin-input").value;
+            if (entered === getOwnerPin()) {
+                document.getElementById("pin-section").style.display = "none";
+                document.getElementById("editor-section").style.display = "block";
+                document.getElementById("editor-footer").style.display = "flex";
+                renderOwnerEditorForm();
+            } else {
+                alert("Galat PIN! Sirf Owner hi is panel ko khol sakta hai.");
+            }
+        }
+
+        function renderOwnerEditorForm() {
+            const cover = getCoverData();
+            document.getElementById("edit-cover-title").value = cover.title;
+            document.getElementById("edit-cover-subtitle").value = cover.subtitle;
+            document.getElementById("edit-cover-logo").value = cover.logo;
+
+            const container = document.getElementById("editor-rows-container");
+            const data = getBookData();
+            let html = "";
+
+            for (let i = 1; i <= TOTAL_PAGES; i++) {
+                const item = data[i] || { title: "Chapter " + i, url: "" };
+                html += `
+                    <div class="editor-row">
+                        <div class="editor-row-top">
+                            <strong>Page ${i}</strong>
+                            <span style="font-size:11px; color:${item.url ? '#4ade80' : '#94a3b8'};">
+                                ${item.url ? 'Video Active' : 'Empty'}
+                            </span>
+                        </div>
+                        <div class="editor-grid">
+                            <input type="text" id="edit-title-${i}" value="${escapeHtml(item.title)}" placeholder="Page ${i} Title">
+                            <input type="text" id="edit-url-${i}" value="${escapeHtml(item.url)}" placeholder="Paste YouTube, Vimeo, Drive, or MP4 link...">
+                        </div>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        function saveOwnerChanges() {
+            const updatedCover = {
+                title: document.getElementById("edit-cover-title").value.trim() || "3D Video Book",
+                subtitle: document.getElementById("edit-cover-subtitle").value.trim() || "Interactive 3D Video Edition",
+                logo: document.getElementById("edit-cover-logo").value.trim()
+            };
+            localStorage.setItem(COVER_KEY, JSON.stringify(updatedCover));
+
+            const updatedData = {};
+            for (let i = 1; i <= TOTAL_PAGES; i++) {
+                const titleVal = document.getElementById("edit-title-" + i).value.trim() || ("Chapter " + i);
+                const urlVal = document.getElementById("edit-url-" + i).value.trim();
+                updatedData[i] = {
+                    title: titleVal,
+                    url: urlVal
+                };
+            }
+            localStorage.setItem(DATA_KEY, JSON.stringify(updatedData));
+
+            buildBook();
+            closeOwnerModal();
+            alert("Cover design aur sabhi 10 pages ke videos permanently save ho gaye hain!");
+        }
+
+        function changeOwnerPin() {
+            const newPin = prompt("Naya Owner PIN daalein (kam se kam 4 digits):");
+            if (newPin && newPin.trim().length >= 4) {
+                localStorage.setItem(PIN_KEY, newPin.trim());
+                alert("Owner PIN safaltapoorvak badal diya gaya hai!");
+            } else if (newPin !== null) {
+                alert("PIN kam se kam 4 aksharon ka hona chahiye.");
+            }
+        }
+
+        // Initial Render
+        buildBook();
+        updateControls();
+    </script>
+</body>
+</html>
